@@ -5,6 +5,7 @@ namespace Yireo\EnableModuleSequence\Test\Integration\Console\Command;
 
 use Magento\Framework\Component\ComponentRegistrar;
 use Magento\Framework\Console\CommandListInterface;
+use Magento\Framework\Module\ModuleList\Loader as ModuleListLoader;
 use Magento\TestFramework\Helper\Bootstrap;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Application;
@@ -134,6 +135,69 @@ class ModuleEnableSequenceCommandTest extends TestCase
         $this->assertSame(Command::SUCCESS, $command->run($input, $output));
         $this->assertStringNotContainsString('Enable these modules?', $output->fetch());
         $this->assertSame('Magento_Catalog', end($enableCommand->modules));
+    }
+
+    public function testCommandIsAvailableThroughMagentoCommandList(): void
+    {
+        $application = new Application();
+        $application->addCommands(Bootstrap::getObjectManager()->get(CommandListInterface::class)->getCommands());
+
+        $this->assertTrue($application->has('module:sequence'));
+        $this->assertInstanceOf(ModuleEnableSequenceCommand::class, $application->find('module:sequence'));
+    }
+
+    public function testResolvedOrderMatchesMagentoSequence(): void
+    {
+        $enableCommand = $this->getEnableCommand();
+        $commandTester = $this->getCommandTester($enableCommand);
+        $commandTester->execute(['module' => ['Magento_Catalog']], ['interactive' => false]);
+
+        $modules = Bootstrap::getObjectManager()->get(ModuleListLoader::class)->load();
+        $positions = array_flip($enableCommand->modules);
+
+        $this->assertSame(count($enableCommand->modules), count(array_unique($enableCommand->modules)));
+        foreach ($enableCommand->modules as $moduleName) {
+            foreach ($modules[$moduleName]['sequence'] ?? [] as $sequenceModule) {
+                if (!isset($modules[$sequenceModule])) {
+                    continue;
+                }
+
+                $this->assertArrayHasKey($sequenceModule, $positions, $moduleName.' requires '.$sequenceModule);
+                $this->assertLessThan(
+                    $positions[$moduleName],
+                    $positions[$sequenceModule],
+                    $sequenceModule.' should be listed before '.$moduleName
+                );
+            }
+        }
+    }
+
+    public function testMultipleModulesAreDeduplicated(): void
+    {
+        $enableCommand = $this->getEnableCommand();
+        $commandTester = $this->getCommandTester($enableCommand);
+        $commandTester->execute(['module' => ['Magento_Catalog', 'Magento_Store']], ['interactive' => false]);
+
+        $this->assertSame(Command::SUCCESS, $commandTester->getStatusCode());
+        $this->assertSame($enableCommand->modules, array_values(array_unique($enableCommand->modules)));
+        $this->assertLessThan(
+            array_search('Magento_Catalog', $enableCommand->modules),
+            array_search('Magento_Store', $enableCommand->modules)
+        );
+    }
+
+    public function testDryRunSucceedsWhenModuleEnableCommandIsMissing(): void
+    {
+        $command = Bootstrap::getObjectManager()->create(ModuleEnableSequenceCommand::class);
+        $application = new Application();
+        $application->add($command);
+
+        $commandTester = new CommandTester($command);
+        $commandTester->execute(['module' => ['Magento_Catalog'], '--dry-run' => true], ['interactive' => false]);
+
+        $this->assertSame(Command::SUCCESS, $commandTester->getStatusCode());
+        $this->assertStringContainsString(' - Magento_Catalog', $commandTester->getDisplay());
+        $this->assertStringNotContainsString('is not available', $commandTester->getDisplay());
     }
 
     public function testExecuteFailsWhenModuleEnableCommandIsMissing(): void
