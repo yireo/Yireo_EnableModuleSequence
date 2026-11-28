@@ -107,6 +107,7 @@ class ModuleEnableSequenceCommand extends Command
             return true;
         }
 
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction,Magento2.Exceptions.TryProcessSystemResources
         return defined('STDIN') && stream_isatty(STDIN);
     }
 
