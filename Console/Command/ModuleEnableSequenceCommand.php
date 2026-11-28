@@ -69,12 +69,6 @@ class ModuleEnableSequenceCommand extends Command
             return Command::SUCCESS;
         }
 
-        $application = $this->getApplication();
-        if ($application === null || !$application->has('module:enable')) {
-            $output->writeln('<error>Command "module:enable" is not available</error>');
-            return Command::FAILURE;
-        }
-
         $output->writeln('<info>Modules to be enabled:</info>');
         foreach ($moduleSequence as $moduleName) {
             $output->writeln(' - '.OutputFormatter::escape($moduleName));
@@ -82,6 +76,12 @@ class ModuleEnableSequenceCommand extends Command
 
         if ($input->getOption('dry-run')) {
             return Command::SUCCESS;
+        }
+
+        $application = $this->getApplication();
+        if ($application === null || !$application->has('module:enable')) {
+            $output->writeln('<error>Command "module:enable" is not available</error>');
+            return Command::FAILURE;
         }
 
         if ($this->canAsk($input) && !$this->confirm($input, $output)) {
