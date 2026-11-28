@@ -13,6 +13,7 @@ use Symfony\Component\Console\Helper\QuestionHelper;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Input\StreamableInputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Question\ConfirmationQuestion;
@@ -83,7 +84,7 @@ class ModuleEnableSequenceCommand extends Command
             return Command::SUCCESS;
         }
 
-        if ($input->isInteractive() && !$this->confirm($input, $output)) {
+        if ($this->canAsk($input) && !$this->confirm($input, $output)) {
             $output->writeln('<comment>Aborted, no modules were enabled</comment>');
             return Command::SUCCESS;
         }
@@ -94,6 +95,19 @@ class ModuleEnableSequenceCommand extends Command
 
         $enableInput->setInteractive(false);
         return $application->find('module:enable')->run($enableInput, $output);
+    }
+
+    private function canAsk(InputInterface $input): bool
+    {
+        if (false === $input->isInteractive()) {
+            return false;
+        }
+
+        if ($input instanceof StreamableInputInterface && $input->getStream() !== null) {
+            return true;
+        }
+
+        return defined('STDIN') && stream_isatty(STDIN);
     }
 
     private function confirm(InputInterface $input, OutputInterface $output): bool

@@ -9,6 +9,8 @@ use Magento\TestFramework\Helper\Bootstrap;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Tester\CommandTester;
 use Yireo\EnableModuleSequence\Console\Command\ModuleEnableSequenceCommand;
 use Yireo\EnableModuleSequence\Test\Integration\Stub\ModuleEnableCommandStub;
@@ -110,6 +112,27 @@ class ModuleEnableSequenceCommandTest extends TestCase
         $commandTester->execute(['module' => ['Magento_Catalog']], ['interactive' => true]);
 
         $this->assertSame(Command::SUCCESS, $commandTester->getStatusCode());
+        $this->assertSame('Magento_Catalog', end($enableCommand->modules));
+    }
+
+    public function testInteractiveRunWithoutTerminalDoesNotAskForConfirmation(): void
+    {
+        if (defined('STDIN') && stream_isatty(STDIN)) {
+            $this->markTestSkipped('STDIN is a terminal');
+        }
+
+        $enableCommand = $this->getEnableCommand();
+        $command = Bootstrap::getObjectManager()->create(ModuleEnableSequenceCommand::class);
+        $application = new Application();
+        $application->add($enableCommand);
+        $application->add($command);
+
+        $input = new ArrayInput(['module' => ['Magento_Catalog']]);
+        $input->setInteractive(true);
+        $output = new BufferedOutput();
+
+        $this->assertSame(Command::SUCCESS, $command->run($input, $output));
+        $this->assertStringNotContainsString('Enable these modules?', $output->fetch());
         $this->assertSame('Magento_Catalog', end($enableCommand->modules));
     }
 
