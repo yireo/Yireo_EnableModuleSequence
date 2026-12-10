@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 10 December 2026
+### Fixed
+- Only ask for confirmation when stdin is a terminal, so scripts running `module:sequence` without `-n` (e.g. under `docker compose exec -T`) no longer hang at the confirmation question
+- Allow `--dry-run` without the `module:enable` command being available, as a dry run only lists the resolved modules
+
 ## [1.1.0] - 25 November 2026
 ### Added
 - New `--dry-run` option to only list the modules that would be enabled
