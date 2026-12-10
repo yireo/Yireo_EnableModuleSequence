@@ -4,8 +4,8 @@
     "components": [],
     "config": [],
     "tests": {
-        "unit": 0,
-        "integration": 10,
+        "unit": 21,
+        "integration": 15,
         "functional": 0
     },
     "module_name": "Yireo_EnableModuleSequence",
